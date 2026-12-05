@@ -1,26 +1,31 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import { IBM_Plex_Mono, Montserrat } from "next/font/google";
+import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
 import { getProfile } from "@/lib/data/profile";
 import "./globals.css";
 
-const sans = Geist({
+const sans = Montserrat({
   variable: "--ff-body",
   subsets: ["latin"],
   display: "swap",
 });
 
-const mono = Geist_Mono({
+const mono = IBM_Plex_Mono({
   variable: "--ff-mono",
+  weight: ["400", "500"],
   subsets: ["latin"],
   display: "swap",
 });
 
-const display = Instrument_Serif({
+// Satoshi (Indian Type Foundry, ITF Free Font License via fontshare.com).
+// Not on Google Fonts, so the variable files are self-hosted from ./fonts.
+const display = localFont({
   variable: "--ff-display",
-  weight: "400",
-  style: ["normal", "italic"],
-  subsets: ["latin"],
+  src: [
+    { path: "./fonts/Satoshi-Variable.woff2", weight: "300 900", style: "normal" },
+    { path: "./fonts/Satoshi-VariableItalic.woff2", weight: "300 900", style: "italic" },
+  ],
   display: "swap",
 });
 

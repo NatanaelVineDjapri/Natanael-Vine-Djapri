@@ -47,7 +47,7 @@ export default function TextReveal({
           // pb/-mb cancel out for layout, but the padding still pushes the
           // overflow-hidden clip edge down, giving descenders (the tails on
           // j, p, y, g) room to show. pr does the same on the right edge:
-          // italic type (Instrument Serif italic especially) slants and its
+          // italic type (display italic especially) slants and its
           // terminal strokes — the flick on a trailing "e" — overshoot the
           // glyph's normal advance width and get clipped by a tight box.
           // mr is trimmed by the same amount so total word spacing matches
