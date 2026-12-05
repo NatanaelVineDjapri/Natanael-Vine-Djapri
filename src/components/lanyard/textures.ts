@@ -34,12 +34,12 @@ const PAPER = "#ece9e4";
 const MUTE = "#7d7d84";
 const LINE = "rgba(236, 233, 228, 0.16)";
 
-const SERIF_FALLBACK = "Georgia, serif";
+const DISPLAY_FALLBACK = "Arial, sans-serif";
 const MONO_FALLBACK = "ui-monospace, monospace";
 
 function fonts() {
   return {
-    display: cssFontStack("--ff-display", SERIF_FALLBACK),
+    display: cssFontStack("--ff-display", DISPLAY_FALLBACK),
     mono: cssFontStack("--ff-mono", MONO_FALLBACK),
   };
 }

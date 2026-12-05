@@ -53,10 +53,13 @@ const segmentProps = {
 
 export default function Band({
   photoUrl,
+  onReady,
   maxSpeed = 50,
   minSpeed = 10,
 }: {
   photoUrl: string;
+  /** Fired once the badge is painted, compiled and on screen. */
+  onReady?: () => void;
   maxSpeed?: number;
   minSpeed?: number;
 }) {
@@ -75,46 +78,71 @@ export default function Band({
   const { nodes, materials } = useGLTF(CARD_MODEL) as unknown as CardGLTF;
   const { width, height } = useThree((state) => state.size);
 
-  // Both textures are drawn on a 2D canvas at mount, then repainted once the
-  // webfonts settle so the badge is never typeset in the fallback serif.
-  const cardArt = useMemo(() => makeTexture(paintCardAtlas, false), []);
-  const strapArt = useMemo(() => makeTexture(paintStrap, true), []);
+  const gl = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
+  const camera = useThree((state) => state.camera);
+
+  // The card atlas is a 3072px canvas: painting and uploading it is the single
+  // most expensive thing this component does, so it happens exactly once,
+  // after the webfonts, the portrait and the card-back art are all in. Nothing
+  // is drawn until then (the parent keeps the canvas faded out meanwhile).
+  const [art, setArt] = useState<{
+    card: ReturnType<typeof makeTexture>;
+    strap: ReturnType<typeof makeTexture>;
+  } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
 
-    // Wait for the webfonts, the portrait, and the card-back art before the
-    // final repaint, so the badge is never typeset in the fallback serif or
-    // drawn without its images.
     Promise.all([
       document.fonts?.ready ?? Promise.resolve(null),
       loadPortrait(photoUrl),
       loadCardBackImage(),
     ]).then(([, photo, cardBack]) => {
       if (cancelled) return;
-      paintCardAtlas(cardArt.canvas, photo, cardBack);
-      paintStrap(strapArt.canvas);
-      cardArt.texture.needsUpdate = true;
-      strapArt.texture.needsUpdate = true;
+      const card = makeTexture((canvas) => paintCardAtlas(canvas, photo, cardBack), false);
+      const strap = makeTexture(paintStrap, true);
+      strap.texture.wrapS = THREE.RepeatWrapping;
+      strap.texture.wrapT = THREE.RepeatWrapping;
+      setArt({ card, strap });
     });
 
     return () => {
       cancelled = true;
     };
-  }, [cardArt, strapArt, photoUrl]);
+  }, [photoUrl]);
 
   useEffect(() => {
-    const { texture } = strapArt;
-    texture.wrapS = THREE.RepeatWrapping;
-    texture.wrapT = THREE.RepeatWrapping;
-  }, [strapArt]);
-
-  useEffect(() => {
+    if (!art) return;
     return () => {
-      cardArt.texture.dispose();
-      strapArt.texture.dispose();
+      art.card.texture.dispose();
+      art.strap.texture.dispose();
     };
-  }, [cardArt, strapArt]);
+  }, [art]);
+
+  // Once the meshes are in the scene, compile their shaders off the main
+  // thread (KHR_parallel_shader_compile where available) and push the
+  // textures to the GPU before the badge is revealed, so the first visible
+  // frames don't stall on shader compilation or a big texture upload.
+  useEffect(() => {
+    if (!art) return;
+    let cancelled = false;
+    gl.initTexture(art.card.texture);
+    gl.initTexture(art.strap.texture);
+    gl.compileAsync(scene, camera)
+      .catch(() => undefined)
+      .then(() => {
+        // Two frames: one to render with the compiled programs, one to present.
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            if (!cancelled) onReady?.();
+          }),
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [art, gl, scene, camera, onReady]);
 
   const [curve] = useState(
     () =>
@@ -201,19 +229,21 @@ export default function Band({
 
   return (
     <>
+      {/* Bodies start fully extended and hanging straight down, i.e. already
+          at rest, so the reveal lines up with the static poster in Lanyard. */}
       <group position={[0, 5, 0]}>
         <RigidBody ref={fixed} {...segmentProps} type="fixed" />
-        <RigidBody position={[0.5, 0, 0]} ref={j1} {...segmentProps}>
+        <RigidBody position={[0, -0.5, 0]} ref={j1} {...segmentProps}>
           <BallCollider args={[0.1]} />
         </RigidBody>
-        <RigidBody position={[1, 0, 0]} ref={j2} {...segmentProps}>
+        <RigidBody position={[0, -1.5, 0]} ref={j2} {...segmentProps}>
           <BallCollider args={[0.1]} />
         </RigidBody>
-        <RigidBody position={[1.5, 0, 0]} ref={j3} {...segmentProps}>
+        <RigidBody position={[0, -2.5, 0]} ref={j3} {...segmentProps}>
           <BallCollider args={[0.1]} />
         </RigidBody>
         <RigidBody
-          position={[2, 0, 0]}
+          position={[0, -4.5, 0]}
           ref={card}
           {...segmentProps}
           type={dragged ? "kinematicPosition" : "dynamic"}
@@ -242,35 +272,49 @@ export default function Band({
               );
             }}
           >
-            <mesh geometry={nodes.card.geometry}>
-              <meshPhysicalMaterial
-                map={cardArt.texture}
-                map-anisotropy={16}
-                clearcoat={1}
-                clearcoatRoughness={0.18}
-                roughness={0.38}
-                metalness={0.42}
-              />
-            </mesh>
-            <mesh geometry={nodes.clip.geometry} material={materials.metal} />
-            <mesh geometry={nodes.clamp.geometry} material={materials.metal} />
+            {art ? (
+              <>
+                <mesh geometry={nodes.card.geometry}>
+                  <meshPhysicalMaterial
+                    // The card art is emissive, not lit: the scene's lights
+                    // washed the photo out to a grey haze. This way the photo
+                    // shows in its true colours and the thin clearcoat only
+                    // adds a glint on top. If you change these, re-capture the
+                    // poster layers (see Lanyard.tsx).
+                    color="black"
+                    emissive="white"
+                    emissiveMap={art.card.texture}
+                    emissiveMap-anisotropy={16}
+                    specularIntensity={0.25}
+                    clearcoat={0.1}
+                    clearcoatRoughness={0.3}
+                    roughness={0.6}
+                    metalness={0}
+                  />
+                </mesh>
+                <mesh geometry={nodes.clip.geometry} material={materials.metal} />
+                <mesh geometry={nodes.clamp.geometry} material={materials.metal} />
+              </>
+            ) : null}
           </group>
         </RigidBody>
       </group>
 
-      <mesh ref={band}>
-        <meshLineGeometry />
-        <meshLineMaterial
-          args={materialArgs}
-          color="white"
-          depthTest={false}
-          resolution={[width, height]}
-          useMap={1}
-          map={strapArt.texture}
-          repeat={[-3, 1]}
-          lineWidth={1.7}
-        />
-      </mesh>
+      {art ? (
+        <mesh ref={band}>
+          <meshLineGeometry />
+          <meshLineMaterial
+            args={materialArgs}
+            color="white"
+            depthTest={false}
+            resolution={[width, height]}
+            useMap={1}
+            map={art.strap.texture}
+            repeat={[-3, 1]}
+            lineWidth={1.7}
+          />
+        </mesh>
+      ) : null}
     </>
   );
 }
