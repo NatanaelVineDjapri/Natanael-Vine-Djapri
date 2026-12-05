@@ -93,7 +93,7 @@ export default function Navbar({ profile }: { profile: Profile }) {
                 alt=""
                 fill
                 unoptimized
-                className="scale-150 object-cover"
+                className="object-contain"
               />
             </span>
             <span className="font-display text-ink hidden text-lg leading-none sm:inline">
@@ -108,7 +108,7 @@ export default function Navbar({ profile }: { profile: Profile }) {
                 href={href(item.id)}
                 onClick={(event) => goTo(event, item.id)}
                 className={cn(
-                  "relative font-mono text-[0.6875rem] tracking-[0.14em] uppercase transition-colors duration-500",
+                  "relative font-sans text-[0.6875rem] font-medium tracking-[0.12em] uppercase transition-colors duration-500",
                   onHome && active === item.id
                     ? "text-ink"
                     : "text-ink/45 hover:text-ink",
@@ -129,7 +129,7 @@ export default function Navbar({ profile }: { profile: Profile }) {
           <div className="flex items-center gap-2">
             <a
               href={profile.resumeUrl}
-              className="bg-ink text-paper hidden items-center rounded-full px-4 py-2.5 font-mono text-[0.625rem] tracking-[0.14em] uppercase transition-transform duration-500 hover:scale-[1.04] md:inline-flex"
+              className="bg-ink text-paper hidden items-center rounded-full px-4 py-2.5 font-sans text-[0.625rem] font-semibold tracking-[0.12em] uppercase transition-transform duration-500 hover:scale-[1.04] md:inline-flex"
             >
               Download CV
             </a>
