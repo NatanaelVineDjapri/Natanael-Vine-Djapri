@@ -1,7 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 import TechBadge from "./TechBadge";
-import CoverPlaceholder from "./CoverPlaceholder";
+import CoverSlideshow from "./CoverSlideshow";
 import type { Project } from "@/types";
 
 export default function ProjectCard({ project }: { project: Project }) {
@@ -10,19 +9,11 @@ export default function ProjectCard({ project }: { project: Project }) {
       href={`/projects/${project.slug}`}
       className="group border-line/70 flex flex-col border-t pt-8"
     >
-      <div className="border-line bg-ink-2 relative aspect-[16/10] w-full overflow-hidden border">
-        {project.cover ? (
-          <Image
-            src={project.cover}
-            alt=""
-            fill
-            sizes="(min-width: 1024px) 45vw, 100vw"
-            className="object-cover transition-transform duration-[1200ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
-          />
-        ) : (
-          <CoverPlaceholder />
-        )}
-      </div>
+      <CoverSlideshow
+        cover={project.cover}
+        gallery={project.gallery}
+        className="border-line bg-ink-2 relative aspect-[2280/1248] w-full overflow-hidden border"
+      />
 
       <div className="mt-7 flex items-baseline justify-between gap-4">
         <h3 className="font-display group-hover:text-mute-2 text-3xl leading-none transition-colors duration-500">

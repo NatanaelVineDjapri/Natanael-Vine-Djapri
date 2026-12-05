@@ -31,7 +31,7 @@ export default function FeaturedProjects({ projects }: { projects: Project[] }) 
                   className="group border-line/70 relative flex items-center gap-6 border-b py-8 md:py-11"
                 >
                   <span className="text-mute w-10 shrink-0 font-mono text-[0.625rem] tracking-[0.2em]">
-                    {project.index}
+                    {String(index + 1).padStart(2, "0")}
                   </span>
 
                   <div className="min-w-0 flex-1">
