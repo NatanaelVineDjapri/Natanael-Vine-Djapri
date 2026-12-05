@@ -9,16 +9,13 @@ export default async function Contact() {
   return (
     <section id="kontak" className="border-line/60 border-t py-28 md:py-40">
       <Container>
-        <div className="flex items-center gap-4">
-          <span className="eyebrow">07</span>
-          <span className="eyebrow">Contact</span>
-        </div>
+        <p className="eyebrow">Contact</p>
 
         <h2 className="mt-12 text-[clamp(2.5rem,7vw,6rem)] leading-[1.0]">
-          <TextReveal as="span" text="Let's talk" className="block" />
+          <TextReveal as="span" text="Let's work" className="block" />
           <TextReveal
             as="span"
-            text="about your project."
+            text="together."
             className="text-mute-2 block italic"
             delay={0.08}
           />
