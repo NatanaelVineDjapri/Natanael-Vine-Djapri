@@ -124,7 +124,7 @@ values (
   'GMT+7',
   'natanaelvinedj@gmail.com',
   '/images/logo-n.png',
-  '/images/PIC2.jpeg',
+  '/images/PIC2-1.jpeg',
   '/images/PIC2.jpeg',
   'Open To Internship & Entry Level Jobs',
   'Motivated second-year Informatics Engineering student at Tarumanagara University with strong problem-solving, critical thinking, and communication skills, passionate about technology and continuous learning.',

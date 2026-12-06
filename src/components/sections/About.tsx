@@ -62,7 +62,8 @@ export default async function About() {
                   serves the real source file directly instead.
                 */}
                 <Image
-                  src={profile.photoHome}
+                  // TEMP: preview foto baru di local. Balikin ke profile.photoHome setelah DB diupdate.
+                  src="/images/PIC2-1.jpeg"
                   alt={`Photo of ${profile.name}`}
                   fill
                   unoptimized
